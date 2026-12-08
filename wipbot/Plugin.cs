@@ -396,7 +396,7 @@ namespace wipbot
       {
         UnityMainThreadTaskScheduler.Factory.StartNew(() => { WipbotButtonController.instance.BlueButtonText = "skip"; });
         Thread.Sleep(1000);
-        webClient.Headers.Add(HttpRequestHeader.UserAgent, "Beat Saber wipbot v1.19.0");
+        webClient.Headers.Add(HttpRequestHeader.UserAgent, "Beat Saber wipbot v1.22.0");
         if (!Directory.Exists(downloadFolder))
           Directory.CreateDirectory(downloadFolder);
         webClient.DownloadProgressChanged += (sender, args) =>
@@ -472,7 +472,8 @@ namespace wipbot
         else
         {
           latestDownloadedSongPath = extractFolder + outputFolderName;
-          SongCore.Loader.Instance.RefreshSongs(false);
+          // SongCore touches Unity APIs (SceneManager etc.) when refreshing, so it must run on the main thread
+          UnityMainThreadTaskScheduler.Factory.StartNew(() => SongCore.Loader.Instance.RefreshSongs(false)).Wait();
           SendChatMessage(Config.Instance.MessageDownloadSuccess2.Replace("%s", requester));
         }
       }
@@ -507,12 +508,24 @@ namespace wipbot
         {
           var (_, lvl) = SongCore.Loader.LoadCustomLevel(latestDownloadedSongPath).Value;
           latestDownloadedSongPath = null;
-          SegmentedControl control = categoryController.transform.Find("HorizontalIconSegmentedControl").GetComponent<IconSegmentedControl>();
-          control.SelectCellWithNumber(3);
-          MethodInfo method = typeof(SelectLevelCategoryViewController).GetMethod("LevelFilterCategoryIconSegmentedControlDidSelectCell", BindingFlags.Instance | BindingFlags.NonPublic);
-          object[] args = { control, 3 };
-          method.Invoke(categoryController, args);
-          searchController.ResetFilter(false);
+          if (categoryController == null || navigationController == null)
+            yield break;
+          IconSegmentedControl control = AccessTools.FieldRefAccess<SelectLevelCategoryViewController, IconSegmentedControl>("_levelFilterCategoryIconSegmentedControl")(categoryController);
+          var categoryInfos = AccessTools.FieldRefAccess<SelectLevelCategoryViewController, SelectLevelCategoryViewController.LevelCategoryInfo[]>("_levelCategoryInfos")(categoryController);
+          // "All" shows every level (including SongCore's WIP pack) through the search view, so SelectLevel can find the new WIP.
+          // "CustomSongs" only lists the currently selected pack, so it's just a fallback.
+          int customIndex = Array.FindIndex(categoryInfos, x => x.levelCategory == SelectLevelCategoryViewController.LevelCategory.All);
+          if (customIndex == -1)
+            customIndex = Array.FindIndex(categoryInfos, x => x.levelCategory == SelectLevelCategoryViewController.LevelCategory.CustomSongs);
+          if (customIndex != -1)
+          {
+            control.SelectCellWithNumber(customIndex);
+            MethodInfo method = AccessTools.Method(typeof(SelectLevelCategoryViewController), "LevelFilterCategoryIconSegmentedControlDidSelectCell");
+            method.Invoke(categoryController, new object[] { control, customIndex });
+          }
+          // Only exists once the search view has been opened; the game resets the filter itself on category change otherwise
+          if (searchController != null)
+            searchController.ResetFilter(false);
           yield return new WaitForSeconds(0.5f);
           foreach (BeatmapLevelPack levelPack in SongCore.Loader.CustomLevelsRepository.beatmapLevelPacks)
           {

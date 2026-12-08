@@ -3,9 +3,9 @@
   "id": "wipbot",
   "name": "wipbot",
   "author": "Danielduel",
-  "version": "1.21.0",
+  "version": "1.22.0",
   "description": "",
-  "gameVersion": "1.38.0",
+  "gameVersion": "1.46.0",
   "dependsOn": {
     "BSIPA": "^4.0.5",
     "SongCore": "^3.0.0",
