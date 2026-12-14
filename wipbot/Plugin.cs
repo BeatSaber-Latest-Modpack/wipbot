@@ -472,7 +472,7 @@ namespace wipbot
         else
         {
           latestDownloadedSongPath = extractFolder + outputFolderName;
-          SongCore.Loader.Instance.RefreshSongs(false);
+          UnityMainThreadTaskScheduler.Factory.StartNew(() => SongCore.Loader.Instance.RefreshSongs(false)).Wait();
           SendChatMessage(Config.Instance.MessageDownloadSuccess2.Replace("%s", requester));
         }
       }
