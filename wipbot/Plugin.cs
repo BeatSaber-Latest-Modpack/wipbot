@@ -507,6 +507,8 @@ namespace wipbot
         {
           var (_, lvl) = SongCore.Loader.LoadCustomLevel(latestDownloadedSongPath).Value;
           latestDownloadedSongPath = null;
+          if (categoryController == null || navigationController == null)
+            yield break;
           IconSegmentedControl control = AccessTools.FieldRefAccess<SelectLevelCategoryViewController, IconSegmentedControl>("_levelFilterCategoryIconSegmentedControl")(categoryController);
           var categoryInfos = AccessTools.FieldRefAccess<SelectLevelCategoryViewController, SelectLevelCategoryViewController.LevelCategoryInfo[]>("_levelCategoryInfos")(categoryController);
           int customIndex = Array.FindIndex(categoryInfos, x => x.levelCategory == SelectLevelCategoryViewController.LevelCategory.All);
@@ -518,7 +520,8 @@ namespace wipbot
             MethodInfo method = AccessTools.Method(typeof(SelectLevelCategoryViewController), "LevelFilterCategoryIconSegmentedControlDidSelectCell");
             method.Invoke(categoryController, new object[] { control, customIndex });
           }
-          searchController.ResetFilter(false);
+          if (searchController != null)
+            searchController.ResetFilter(false);
           yield return new WaitForSeconds(0.5f);
           foreach (BeatmapLevelPack levelPack in SongCore.Loader.CustomLevelsRepository.beatmapLevelPacks)
           {
