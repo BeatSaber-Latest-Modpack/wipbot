@@ -35,3 +35,6 @@ have other mods depend on them.
 2. Download the latest release (the latest for your Beat Saber) `wipbot.dll`.
 3. Put your `wipbot.dll` into the Beat Sabers' `/Plugins` folder.
 
+## License
+
+Released under the [MIT License](LICENSE).
